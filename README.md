@@ -1,6 +1,5 @@
 # 🏆 Конкурс проектов — платформа для проведения конкурсов
 
-[![tests](https://github.com/trickizz/kursa4/actions/workflows/tests.yml/badge.svg)](https://github.com/trickizz/kursa4/actions/workflows/tests.yml)
 
 Курсовой проект на **Django 5**: полноценная система проведения конкурсов проектов
 с ролевой моделью, экспертизой, наставничеством, командами, голосованием,
@@ -32,7 +31,6 @@
 - **Дизайн «Aurora»**: градиенты, карточки, бейджи, анимации, адаптив,
   **тёмная тема** (переключатель), drag-and-drop загрузка файлов.
 - **Восстановление пароля** по email, админ-панель с темой Jazzmin.
-- **Качество**: 49 автотестов, CI (GitHub Actions), ruff, coverage, Docker + PostgreSQL.
 
 ## 👥 Роли — чем они реально отличаются
 
@@ -103,7 +101,6 @@ coverage run manage.py test contests && coverage report
 ruff check .
 ```
 
-CI (GitHub Actions) прогоняет линтер и тесты на каждый push.
 
 ## 🗂 Структура
 
@@ -156,7 +153,6 @@ Dockerfile, docker-compose.yml, .github/workflows/tests.yml
 **Инженерия**
 - `/healthz` (healthcheck для Docker) + структурированное **логирование**.
 - **DRF**: throttling (anon 60/min, user 240/min) + **django-filter** (фильтрация в API).
-- **CI**: сборка Docker-образа, **динамический бейдж покрытия** (авто-коммит), dependabot.
 - Команды: `close_expired` (автозакрытие по cron), `send_deadline_reminders`, `backup` (дамп данных).
 - **117 автотестов**, покрытие ~96%, ruff.
 
@@ -204,4 +200,3 @@ curl "/api/contests/?is_active=true"
 
 Django 5 · DRF + drf-spectacular · SQLite/PostgreSQL · Bootstrap 5.3 ·
 Bootstrap Icons · jQuery · Chart.js 4 · fpdf2 · django-environ · whitenoise ·
-django-ratelimit · Jazzmin · Docker · GitHub Actions · ruff · coverage
