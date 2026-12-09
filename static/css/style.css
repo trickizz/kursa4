@@ -315,3 +315,10 @@ a { text-decoration: none; }
 [data-theme="dark"] a.text-dark:hover, [data-theme="dark"] a.text-dark:focus { color: #a5b4fc !important; }
 [data-theme="dark"] .text-body { color: #e2e8f0 !important; }
 [data-theme="dark"] .link-dark { color: #e2e8f0 !important; }
+
+/* Футер в тёмной теме: var(--ink) становится светлым — переопределяем явно */
+[data-theme="dark"] .app-footer { background: #0b1120; color: #94a3b8; }
+[data-theme="dark"] .app-footer .f-brand { color: #f1f5f9; }
+[data-theme="dark"] .app-footer a { color: #cbd5e1; }
+[data-theme="dark"] .app-footer a:hover { color: #fff; }
+[data-theme="dark"] .app-footer .f-bottom { border-top-color: rgba(148,163,184,.18); color: #64748b; }

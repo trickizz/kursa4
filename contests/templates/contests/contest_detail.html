@@ -1,7 +1,6 @@
 {% extends 'contests/base.html' %}
 {% block title %}{{ contest.name }}{% endblock %}
 {% block content %}
-{% if contest.cover %}<img src="{{ contest.cover.url }}" class="cover-hero fade-up" alt="{{ contest.name }}">{% endif %}
 <section class="hero fade-up" style="padding:2.4rem 2.2rem">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
         <div style="max-width:640px">

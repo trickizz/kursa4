@@ -6,7 +6,6 @@
 <div class="row g-4">
     <div class="col-lg-8">
         <div class="card fade-up mb-4">
-            {% if project.cover %}<img src="{{ project.cover_thumb.url|default:project.cover.url }}" class="cover-thumb" style="height:220px" alt="{{ project.title }}">{% endif %}
             <div class="card-body p-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                     <span id="status-display" class="status-badge status-{{ project.status }}">{{ project.get_status_display }}</span>
