@@ -11,8 +11,11 @@ d=docx.Document("/tmp/work/KP_cur.docx")
 body=d.element.body
 children=list(body.iterchildren())
 final_sect=children[-1]
-OLD=children[19:-1]
-TOC=children[1:17]
+def _ptext(e): return "".join(x.text or "" for x in e.findall('.//'+q('t')))
+_first=next(i for i,e in enumerate(children) if e.tag==q('p') and e.find(q('pPr')) is not None and e.find(q('pPr')).find(q('pStyle')) is not None and e.find(q('pPr')).find(q('pStyle')).get(q('val'))=='1765' and _ptext(e)=='Введение')
+OLD=children[_first:-1]
+TOC=[e for e in children[1:_first] if e.tag==q('p') and (e.find(q('pPr')) is None or e.find(q('pPr')).find(q('sectPr')) is None)]
+assert _first==19 and len(TOC)==17
 TPL={k:parse_xml(open(f"/tmp/tpl_{k}.xml","rb").read()) for k in ["heading","normal","list","listing","tcap","tbl","testtbl"]}
 def clear_runs(p):
     for r in p.findall(q('r')): p.remove(r)

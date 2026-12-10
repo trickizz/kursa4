@@ -7,6 +7,17 @@ for f in ["c1","c2","c3","c4","c5"]:
 # вставка контента
 for el in OLD: body.remove(el)
 for el in ELEMENTS: final_sect.addprevious(el)
+CH={"1 Проектирование ИС","2 Средства разработки","3 Разработка ИС","4 Тестирование ИС","Заключение","Приложение А Инструкция пользователя","Приложение Б Инструкция программиста"}
+for el in ELEMENTS:
+    if el.tag!=q('p'): continue
+    ppr=el.find(q('pPr'))
+    if ppr is None: continue
+    ps=ppr.find(q('pStyle'))
+    if ps is None or ps.get(q('val'))!='1765': continue
+    pb=ppr.find(q('pageBreakBefore'))
+    if pb is not None: ppr.remove(pb)
+    txt="".join(x.text or "" for x in el.findall('.//'+q('t')))
+    if txt in CH: ppr.insert(1, etree.Element(q('pageBreakBefore')))
 # --- симуляция пагинации ---
 from PIL import Image
 USABLE=245.0; LINE=7.41; CHARS=70
@@ -36,7 +47,7 @@ def el_height(el):
         if not txt.strip(): return LINE
         return math.ceil(len(txt)/CHARS)*LINE
     return 0
-page=3; cur=0.0; heading_pages={}
+page=2; cur=0.0; heading_pages={}
 for el in ELEMENTS:
     tag=el.tag.split('}')[1]
     if tag=='p':
