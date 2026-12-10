@@ -40,12 +40,24 @@ class UI:
         self.rect(0,h-19,w,12,NAV)
         self.card(3,h-16.5,7,7,fc=IND,ec=IND,r=1);self.txt(6.5,h-13,"К",9,"white","bold",ha="center")
         self.txt(12,h-13,"Конкурс проектов",9.5,"white","bold")
-        x=52
-        for s in ["Конкурсы","Проекты","Рейтинг","Мои проекты","Дашборд"]:
-            self.txt(x,h-13,s,7.5,"#c7d2fe");x+=self.mw(s,7.5)+6
-        self.ax.add_patch(Circle((w-22,h-13),2.4,fc="#334155"));self.txt(w-22,h-13.2,"!",8,"#fbbf24","bold",ha="center")
-        self.card(w-17,h-16,7,6,fc="#334155",ec="#475569",r=0.8);self.txt(w-13.5,h-13,"◐",8,"#cbd5e1",ha="center")
-        self.card(w-8.5,h-16,6.5,6,fc=IND,ec=IND,r=0.8);self.txt(w-5.2,h-13,"АН",7,"white","bold",ha="center")
+        logo_end=12+self.mw("Конкурс проектов",9.5,"bold")
+        items=["Конкурсы","Проекты","Рейтинг","Мои проекты","Дашборд"]
+        avail=(w-29)-(logo_end+5)
+        def _tot(it,f,g): return sum(self.mw(s,f) for s in it)+g*(len(it)-1)
+        fs,gap=7.5,5; fit=False
+        for f in (7.5,7,6.5,6):
+            for g in (5,4,3):
+                if _tot(items,f,g)<=avail: fs,gap=f,g; fit=True; break
+            if fit: break
+        if not fit:
+            fs,gap=6,3
+            while len(items)>2 and _tot(items,fs,gap)>avail: items.pop()
+        x=logo_end+5
+        for s in items:
+            self.txt(x,h-13,s,fs,"#c7d2fe"); x+=self.mw(s,fs)+gap
+        self.ax.add_patch(Circle((w-21,h-13),2.3,fc="#334155"));self.txt(w-21,h-13.2,"!",8,"#fbbf24","bold",ha="center")
+        self.card(w-16,h-16,6.5,6,fc="#334155",ec="#475569",r=0.8);self.txt(w-12.75,h-13,"◐",8,"#cbd5e1",ha="center")
+        self.card(w-8,h-16,6,6,fc=IND,ec=IND,r=0.8);self.txt(w-5,h-13,"АН",7,"white","bold",ha="center")
         self.top=h-19
     def _termchrome(self,title):
         w=self.w;h=self.h
