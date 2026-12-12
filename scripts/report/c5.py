@@ -45,8 +45,8 @@ add(normal("На рисунке 26 изображён прогон тестов,
 figure("b_tests.png","Рисунок 26 – Прогон тестов, покрытие и линтер",16.0)
 add(normal("Листинг Б.4. Служебные команды (cron):"))
 add(listing("python manage.py close_expired             # автозакрытие конкурсов\npython manage.py send_deadline_reminders   # напоминания о дедлайнах\npython manage.py backup                    # резервная копия данных"))
-add(normal("Переменные окружения (.env) приведены в таблице 10."))
-add(tcap("Таблица 10 – Переменные окружения"))
+add(normal("Переменные окружения (.env) приведены в таблице 3."))
+add(tcap("Таблица 3 – Переменные окружения"))
 add(make_table([["Переменная","Назначение"],
  ["SECRET_KEY","Секретный ключ Django"],
  ["DEBUG","Режим отладки (False в продакшене)"],
