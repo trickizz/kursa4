@@ -27,7 +27,7 @@ class UI:
     def rect(self,x,y,w,h,fc,ec=None,lw=0.8):
         self.ax.add_patch(Rectangle((x,y),w,h,fc=fc,ec=ec or fc,lw=lw))
     def card(self,x,y,w,h,fc=None,ec=None,r=1.2):
-        self.ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle=f"round,pad={r}",fc=fc or self.T["card"],ec=ec or self.T["line"],lw=1))
+        self.ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle=f"round,pad=0,rounding_size={r}",fc=fc or self.T["card"],ec=ec or self.T["line"],lw=1))
     def txt(self,x,y,s,fs=8,c=None,w="normal",ha="left",va="center",mono=False):
         s="".join(ch for ch in s if ord(ch)<0xFFFF)
         fam="DejaVu Sans Mono" if mono else "DejaVu Sans"
