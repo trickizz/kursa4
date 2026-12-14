@@ -9,6 +9,14 @@
     </div>
 </div>
 
+<form method="get" class="card p-3 mb-3 d-flex flex-wrap gap-2 align-items-end">
+    <div><label class="form-label mb-1">Период с</label><input type="date" name="date_from" value="{{ date_from }}" class="form-control"></div>
+    <div><label class="form-label mb-1">по</label><input type="date" name="date_to" value="{{ date_to }}" class="form-control"></div>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Применить</button>
+    <a href="{% url 'dashboard' %}" class="btn btn-soft">Сбросить</a>
+    {% if date_from or date_to %}<span class="text-muted small ms-2">Диаграммы за период: {{ date_from|default:"…" }} — {{ date_to|default:"…" }}</span>{% endif %}
+</form>
+
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3"><div class="card stat-card fade-up"><span class="stat-icon i-indigo"><i class="bi bi-trophy"></i></span><div><div class="stat-value">{{ stats.contests }}</div><div class="stat-label">Конкурсов</div></div></div></div>
     <div class="col-6 col-lg-3"><div class="card stat-card fade-up"><span class="stat-icon i-sky"><i class="bi bi-rocket"></i></span><div><div class="stat-value">{{ stats.projects }}</div><div class="stat-label">Проектов</div></div></div></div>

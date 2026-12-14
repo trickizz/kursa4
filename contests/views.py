@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.db.models import Count, Q, Sum, Avg, F
 from django.http import JsonResponse, Http404, HttpResponse, StreamingHttpResponse, FileResponse
 from django.views.decorators.http import require_POST
+from datetime import datetime
 from django.utils import timezone
 from django.core.cache import cache
 from django_ratelimit.decorators import ratelimit
@@ -807,28 +808,45 @@ class DashboardView(LoginRequiredMixin, OrganizerRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        stats = cache.get('dashboard_stats')
+        df = self.request.GET.get('date_from', '').strip()
+        dt = self.request.GET.get('date_to', '').strip()
+        def parse(s):
+            try:
+                return datetime.strptime(s, '%Y-%m-%d').date()
+            except ValueError:
+                return None
+        d_from, d_to = parse(df), parse(dt)
+        projects = Project.objects.all()
+        if d_from:
+            projects = projects.filter(created_at__date__gte=d_from)
+        if d_to:
+            projects = projects.filter(created_at__date__lte=d_to)
+        use_cache = not (d_from or d_to)
+        stats = cache.get('dashboard_stats') if use_cache else None
         if stats is None:
-            statuses = Project.objects.values('status').annotate(count=Count('id'))
-            contests = Contest.objects.annotate(project_count=Count('projects')).order_by('-project_count')[:5]
+            statuses = projects.values('status').annotate(count=Count('id'))
+            contests = Contest.objects.annotate(project_count=Count('projects', filter=Q(projects__in=projects))).order_by('-project_count')[:5]
             stats = {
                 'status_labels': [dict(Project.STATUS_CHOICES).get(s['status'], s['status']) for s in statuses],
                 'status_data': [s['count'] for s in statuses],
                 'contest_labels': [c.name for c in contests],
                 'contest_data': [c.project_count for c in contests],
-                'counts': {'contests': Contest.objects.count(), 'projects': Project.objects.count(),
-                           'users': User.objects.count(), 'evaluations': Evaluation.objects.count()},
+                'counts': {'contests': Contest.objects.count(), 'projects': projects.count(),
+                           'users': User.objects.count(), 'evaluations': Evaluation.objects.filter(project__in=projects).count()},
             }
-            cache.set('dashboard_stats', stats, 60)
+            if use_cache:
+                cache.set('dashboard_stats', stats, 60)
         context['status_labels'] = stats['status_labels']
         context['status_data'] = stats['status_data']
         context['contest_labels'] = stats['contest_labels']
         context['contest_data'] = stats['contest_data']
         context['stats'] = stats['counts']
+        context['date_from'] = df
+        context['date_to'] = dt
         context['role_counts'] = [
             {'label': ROLE_INFO[r]['label'], 'css': ROLE_INFO[r]['css'], 'icon': ROLE_INFO[r]['icon'],
              'count': User.objects.filter(groups__name=r).count()} for r in ALL_ROLES]
-        context['recent_projects'] = Project.objects.select_related('contest', 'participant')[:6]
+        context['recent_projects'] = projects.select_related('contest', 'participant')[:6]
         context['import_form'] = ImportCSVForm()
         return context
 
