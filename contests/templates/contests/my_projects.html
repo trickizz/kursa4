@@ -1,5 +1,6 @@
 {% extends 'contests/base.html' %}
-{% block title %}Мои проекты{% endblock %}
+{% block title %}Мои проекты{% include 'contests/includes/pagination.html' %}
+{% endblock %}
 {% block content %}
 <div class="page-head">
     <div><h1><i class="bi bi-folder2 text-primary me-2"></i>Мои проекты</h1><p class="page-sub">Ваши проекты и проекты, где вы соавтор</p></div>
@@ -26,7 +27,7 @@
     <table class="table table-clean">
         <thead><tr><th>Проект</th><th>Конкурс</th><th>Статус</th><th>Роль</th><th class="text-end">Балл / Голоса</th><th></th></tr></thead>
         <tbody>
-        {% for p in projects %}
+        {% for p in page_obj %}
         <tr>
             <td><a href="{% url 'project_detail' p.pk %}" class="fw-bold text-dark">{{ p.title }}</a></td>
             <td style="font-size:.85rem">{{ p.contest.name|truncatechars:28 }}</td>

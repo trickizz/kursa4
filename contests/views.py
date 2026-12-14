@@ -1,3 +1,4 @@
+from django.core.paginator import Paginator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
@@ -731,8 +732,7 @@ class RatingView(TemplateView):
         context = super().get_context_data(**kwargs)
         cached = cache.get('rating_rows')
         if cached is not None:
-            context['rows'] = cached
-            return context
+            rows_cached = cached
         proj_rows = (Project.objects
                      .annotate(pct=Avg(F('evaluations__score') * 100.0 / F('evaluations__criterion__max_score')))
                      .values('id', 'participant_id', 'pct', 'votes'))
@@ -754,6 +754,12 @@ class RatingView(TemplateView):
         rows.sort(key=lambda r: r['points'], reverse=True)
         cache.set('rating_rows', rows, 60)
         context['rows'] = rows
+        rows = context.get('rows') or []
+        paginator = Paginator(rows, 10)
+        page = paginator.get_page(self.request.GET.get('page'))
+        context['rows'] = page.object_list
+        context['page_obj'] = page
+        context['is_paginated'] = page.has_other_pages()
         return context
 
 
@@ -763,13 +769,17 @@ def my_projects_view(request):
     projects = (Project.objects.filter(Q(participant=request.user) | Q(team=request.user))
               .select_related('contest', 'mentor').distinct())
     invites = TeamInvite.objects.filter(user=request.user, status='pending').select_related('project', 'invited_by')
-    return render(request, 'contests/my_projects.html', {'projects': projects, 'invites': invites})
+    paginator = Paginator(projects, 10)
+    page = paginator.get_page(request.GET.get('page'))
+    return render(request, 'contests/my_projects.html', {'projects': page.object_list, 'page_obj': page, 'is_paginated': page.has_other_pages(), 'invites': invites})
 
 
 @login_required
 def my_evaluations_view(request):
     evaluations = Evaluation.objects.filter(expert=request.user).select_related('project', 'criterion')
-    return render(request, 'contests/my_evaluations.html', {'evaluations': evaluations})
+    paginator = Paginator(evaluations, 10)
+    page = paginator.get_page(request.GET.get('page'))
+    return render(request, 'contests/my_evaluations.html', {'evaluations': page.object_list, 'page_obj': page, 'is_paginated': page.has_other_pages()})
 
 
 @login_required

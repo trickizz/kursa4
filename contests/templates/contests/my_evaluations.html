@@ -1,5 +1,6 @@
 {% extends 'contests/base.html' %}
-{% block title %}Мои оценки{% endblock %}
+{% block title %}Мои оценки{% include 'contests/includes/pagination.html' %}
+{% endblock %}
 {% block content %}
 <div class="page-head">
     <div><h1><i class="bi bi-clipboard-check text-primary me-2"></i>Мои оценки</h1><p class="page-sub">Все выставленные вами баллы</p></div>
@@ -10,7 +11,7 @@
     <table class="table table-clean">
         <thead><tr><th>Проект</th><th>Критерий</th><th>Балл</th><th>Комментарий</th><th>Дата</th></tr></thead>
         <tbody>
-        {% for e in evaluations %}
+        {% for e in page_obj %}
         <tr>
             <td><a href="{% url 'project_detail' e.project.pk %}" class="fw-bold text-dark">{{ e.project.title }}</a></td>
             <td>{{ e.criterion.name }}</td>
