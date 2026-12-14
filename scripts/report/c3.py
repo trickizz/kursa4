@@ -24,7 +24,7 @@ add(normal("Серверная часть реализована на Django 5 �
 add(normal("Взвешенный итоговый балл проекта вычисляется методом модели: сумма оценок, нормированных на максимальный балл критерия и умноженных на вес критерия, делится на сумму весов и приводится к процентам."))
 add(normal("Листинг 6 Расчёт взвешенного балла проекта (contests/models.py):"))
 add(listing("def weighted_score_percent(self):\n    evaluations = self.evaluations.select_related('criterion')\n    if not evaluations:\n        return 0\n    total_w = sum(e.criterion.weight for e in evaluations)\n    if not total_w:\n        return 0\n    s = sum(e.score / e.criterion.max_score * e.criterion.weight\n            for e in evaluations if e.criterion.max_score)\n    return round(s / total_w * 100, 1)"))
-add(normal("Подведение итогов защищено «гейтом полноты»: итоги можно подвести, только когда каждый проект конкурса оценён по всем критериям всеми закреплёнными экспертами. После подведения итогов создаётся снапшот результатов, а голоса и оценки замораживаются — как в веб-интерфейсе, так и в API."))
+add(normal("Подведение итогов защищено «гейтом полноты»: итоги можно подвести, только когда каждый проект конкурса оценён по всем критериям всеми закреплёнными экспертами. После подведения итогов создаётся снапшот результатов, а голоса и оценки замораживаются."))
 add(normal("Листинг 7 Экспорт и импорт проектов CSV (contests/utils.py)."))
 add(listing("import csv
 from django.http import HttpResponse
