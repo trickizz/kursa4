@@ -19,11 +19,13 @@ RATING_CACHE_KEY = 'rating_rows'
 @receiver([post_save, post_delete], sender=ProjectVote)
 @receiver([post_save, post_delete], sender=UserAchievement)
 def invalidate_caches(sender, **kwargs):
+    """Сбрасывает кэши дашборда и рейтинга при изменении данных — статистика всегда свежая."""
     cache.delete(DASHBOARD_CACHE_KEY)
     cache.delete(RATING_CACHE_KEY)
 
 
 def _make_thumb(instance):
+    """Генерирует миниатюру обложки (480×320, JPEG) — карточки грузят лёгкое превью."""
     if not instance.cover or instance.cover_thumb:
         return
     try:
@@ -41,4 +43,5 @@ def _make_thumb(instance):
 @receiver(post_save, sender=Project)
 @receiver(post_save, sender=Contest)
 def generate_thumbnail(sender, instance, **kwargs):
+    """Сигнал post_save: автогенерация миниатюры при загрузке обложки."""
     _make_thumb(instance)

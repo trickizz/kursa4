@@ -29,6 +29,7 @@ def validate_document_ext(file):
 
 
 class Contest(models.Model):
+    """Конкурс: сроки приёма заявок, этапы и критерии оценки с весами. После подведения итогов голоса и оценки замораживаются, результат фиксируется в ResultSnapshot."""
     name = models.CharField('Название', max_length=200)
     description = models.TextField('Описание')
     start_date = models.DateField('Дата начала')
@@ -78,6 +79,7 @@ class Contest(models.Model):
 
 
 class Stage(models.Model):
+    """Этап конкурса с порядком и дедлайном (приём заявок, экспертиза, финал)."""
     contest = models.ForeignKey(Contest, on_delete=models.CASCADE,
                                 related_name='stages', verbose_name='Конкурс')
     name = models.CharField('Название этапа', max_length=100)
@@ -95,6 +97,7 @@ class Stage(models.Model):
 
 
 class Project(models.Model):
+    """Проект участника: жизненный цикл статусов, команда (M2M), теги, голоса. Счётчик votes денормализован для быстрого рейтинга и синхронизируется при голосовании."""
     STATUS_CHOICES = [
         ('draft', 'Черновик'),
         ('submitted', 'Подана'),
@@ -158,6 +161,7 @@ class Project(models.Model):
         return round(total / len(evaluations), 1)
 
     def weighted_score_percent(self):
+        """Взвешенный итоговый балл проекта в процентах: оценка нормируется на max_score критерия, умножается на вес; сумма делится на сумму весов."""
         evaluations = self.evaluations.select_related('criterion')
         if not evaluations:
             return 0
@@ -169,6 +173,7 @@ class Project(models.Model):
         return round(s / total_w * 100, 1)
 
     def is_fully_evaluated(self):
+        """Гейт полноты: все критерии конкурса оценены всеми закреплёнными экспертами."""
         criteria_ids = set(self.contest.criteria.values_list('id', flat=True))
         if not criteria_ids:
             return False
@@ -194,6 +199,7 @@ class Project(models.Model):
 
 
 class Criterion(models.Model):
+    """Критерий оценки с весом: итоговый балл проекта — взвешенное среднее оценок."""
     contest = models.ForeignKey(Contest, on_delete=models.CASCADE,
                                 related_name='criteria', verbose_name='Конкурс')
     name = models.CharField('Название критерия', max_length=100)
@@ -209,6 +215,7 @@ class Criterion(models.Model):
 
 
 class Evaluation(models.Model):
+    """Оценка эксперта по критерию. Уникальна в разрезе (проект, эксперт, критерий) — повторная оценка невозможна (unique_together)."""
     project = models.ForeignKey(Project, on_delete=models.CASCADE,
                                 related_name='evaluations', verbose_name='Проект')
     expert = models.ForeignKey(User, on_delete=models.CASCADE,
@@ -230,6 +237,7 @@ class Evaluation(models.Model):
 
 
 class Comment(models.Model):
+    """Комментарий с ветками ответов (parent) и @упоминаниями пользователей."""
     project = models.ForeignKey(Project, on_delete=models.CASCADE,
                                 related_name='comments', verbose_name='Проект')
     author = models.ForeignKey(User, on_delete=models.CASCADE,
@@ -249,6 +257,7 @@ class Comment(models.Model):
 
 
 class Document(models.Model):
+    """Документ проекта; whitelist расширений задаётся в forms.DocumentForm."""
     project = models.ForeignKey(Project, on_delete=models.CASCADE,
                                 related_name='documents', verbose_name='Проект')
     file = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name='Файл',
@@ -281,6 +290,7 @@ class ProjectVote(models.Model):
 
 
 class Notification(models.Model):
+    """Уведомление: колокольчик в шапке, живой счётчик по SSE, e-mail-дубль."""
     recipient = models.ForeignKey(User, on_delete=models.CASCADE,
                                   related_name='notifications', verbose_name='Получатель')
     actor = models.ForeignKey(User, on_delete=models.SET_NULL, blank=True, null=True,
@@ -301,6 +311,7 @@ class Notification(models.Model):
 
 
 class StatusChange(models.Model):
+    """Журнал аудита смены статусов: кто, когда и с какого на какой изменил."""
     project = models.ForeignKey(Project, on_delete=models.CASCADE,
                                 related_name='status_history', verbose_name='Проект')
     old_status = models.CharField('Было', max_length=20, blank=True, default='')
@@ -323,6 +334,7 @@ class StatusChange(models.Model):
 
 
 class ExpertAssignment(models.Model):
+    """Назначение эксперта на проект; гейт полноты требует оценок всех закреплённых экспертов."""
     project = models.ForeignKey(Project, on_delete=models.CASCADE,
                                 related_name='expert_assignments', verbose_name='Проект')
     expert = models.ForeignKey(User, on_delete=models.CASCADE,
@@ -344,6 +356,7 @@ class ExpertAssignment(models.Model):
 
 
 class TeamInvite(models.Model):
+    """Приглашение в команду проекта: pending → accepted/declined."""
     STATUS_CHOICES = [('pending', 'Ожидает'), ('accepted', 'Принято'), ('declined', 'Отклонено')]
     project = models.ForeignKey(Project, on_delete=models.CASCADE,
                                 related_name='team_invites', verbose_name='Проект')
@@ -361,6 +374,7 @@ class TeamInvite(models.Model):
 
 
 class Achievement(models.Model):
+    """Справочник достижений; выдаются автоматически за действия на платформе."""
     code = models.SlugField('Код', unique=True)
     title = models.CharField('Название', max_length=100)
     description = models.CharField('Описание', max_length=200)
@@ -375,6 +389,7 @@ class Achievement(models.Model):
 
 
 class UserAchievement(models.Model):
+    """Выданное достижение пользователя; учитывается в очках рейтинга."""
     user = models.ForeignKey(User, on_delete=models.CASCADE,
                              related_name='achievements', verbose_name='Пользователь')
     achievement = models.ForeignKey(Achievement, on_delete=models.CASCADE,
@@ -388,6 +403,7 @@ class UserAchievement(models.Model):
 
 
 class Tag(models.Model):
+    """Тег проекта для фильтрации каталога."""
     name = models.CharField('Тег', max_length=50, unique=True)
 
     class Meta:
@@ -400,6 +416,7 @@ class Tag(models.Model):
 
 
 class Appeal(models.Model):
+    """Апелляция на оценку: open → accepted/rejected; решение принимает организатор."""
     STATUS_CHOICES = [('open', 'Открыта'), ('accepted', 'Удовлетворена'), ('rejected', 'Отклонена')]
     evaluation = models.ForeignKey(Evaluation, on_delete=models.CASCADE,
                                    related_name='appeals', verbose_name='Оценка')
@@ -425,6 +442,7 @@ class Appeal(models.Model):
 
 
 class MentorTask(models.Model):
+    """Задача чек-листа наставника для подопечного проекта."""
     project = models.ForeignKey(Project, on_delete=models.CASCADE,
                                 related_name='mentor_tasks', verbose_name='Проект')
     mentor = models.ForeignKey(User, on_delete=models.CASCADE,
@@ -443,6 +461,7 @@ class MentorTask(models.Model):
 
 
 class ResultSnapshot(models.Model):
+    """Неизменяемый снимок итогов конкурса (JSON) — «замороженный» протокол результатов."""
     contest = models.OneToOneField(Contest, on_delete=models.CASCADE,
                                    related_name='result_snapshot', verbose_name='Конкурс')
     data = models.JSONField('Результаты', default=list)

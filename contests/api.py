@@ -10,6 +10,7 @@ from .roles import primary_role, ROLE_INFO, is_participant
 
 
 class ContestSerializer(serializers.ModelSerializer):
+    """Сериализатор конкурса: счётчик проектов и признак подведённых итогов."""
     organizer = serializers.StringRelatedField()
     project_count = serializers.IntegerField(read_only=True)
 
@@ -20,6 +21,7 @@ class ContestSerializer(serializers.ModelSerializer):
 
 
 class ProjectSerializer(serializers.ModelSerializer):
+    """Сериализатор проекта: обычный и взвешенный балл, теги, статус."""
     participant = serializers.StringRelatedField(read_only=True)
     contest_name = serializers.CharField(source='contest.name', read_only=True)
     score_percent = serializers.FloatField(read_only=True)
@@ -34,6 +36,7 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 
 class EvaluationSerializer(serializers.ModelSerializer):
+    """Сериализатор оценки с человекочитаемыми названиями проекта/критерия."""
     project_title = serializers.CharField(source='project.title', read_only=True)
     expert_name = serializers.CharField(source='expert.username', read_only=True)
     criterion_name = serializers.CharField(source='criterion.name', read_only=True)
@@ -45,6 +48,7 @@ class EvaluationSerializer(serializers.ModelSerializer):
 
 
 class ContestViewSet(viewsets.ReadOnlyModelViewSet):
+    """API конкурсов: фильтры, поиск, сортировка; results отдаёт снапшот при итогах."""
     queryset = Contest.objects.annotate(project_count=Count('projects')).order_by('-created_at')
     serializer_class = ContestSerializer
     search_fields = ['name', 'description']
@@ -53,6 +57,7 @@ class ContestViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True)
     def results(self, request, pk=None):
+        """Итоги конкурса: при подведённых итогах — замороженный снапшот, иначе live-рейтинг."""
         contest = self.get_object()
         if contest.results_finalized:
             snapshot = getattr(contest, 'result_snapshot', None)
@@ -67,6 +72,7 @@ class ContestViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class ProjectViewSet(viewsets.ModelViewSet):
+    """API проектов: создание только участником (черновик), голосование с проверками."""
     queryset = Project.objects.exclude(status='draft').select_related('contest', 'participant')
     serializer_class = ProjectSerializer
     search_fields = ['title', 'summary']
@@ -86,6 +92,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def vote(self, request, pk=None):
+        """Голосование через API: паритет с вебом — запрет после итогов и за свою команду."""
         project = self.get_object()
         if project.contest.results_finalized:
             return Response({'detail': 'Итоги подведены — голосование заморожено.'}, status=400)
@@ -100,6 +107,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
 
 
 class EvaluationViewSet(viewsets.ReadOnlyModelViewSet):
+    """API оценок: только чтение, фильтры по проекту/эксперту/критерию."""
     queryset = Evaluation.objects.select_related('project', 'expert', 'criterion')
     serializer_class = EvaluationSerializer
     ordering_fields = ['created_at', 'score']
@@ -116,6 +124,7 @@ class MeSerializer(serializers.Serializer):
 
 
 class MeView(APIView):
+    """Профиль текущего пользователя: роль и число достижений."""
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = MeSerializer
 

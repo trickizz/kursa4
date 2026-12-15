@@ -43,6 +43,7 @@ def notify(recipients, actor, text, url=''):
 
 
 def set_project_status(project, new_status, user=None):
+    """Меняет статус проекта с записью в журнал аудита StatusChange и уведомлением команды."""
     old = project.status
     if old == new_status:
         return False
@@ -62,6 +63,7 @@ def set_project_status(project, new_status, user=None):
 
 
 def award(user, code):
+    """Выдаёт достижение однократно (идемпотентно) с уведомлением пользователя."""
     if user is None:
         return
     achievement = Achievement.objects.filter(code=code).first()
@@ -73,6 +75,7 @@ def award(user, code):
 
 
 def parse_mentions(text):
+    """Извлекает @username из текста комментария для адресных уведомлений."""
     names = set(re.findall(r'@([A-Za-z0-9_]{3,30})', text))
     if not names:
         return []
