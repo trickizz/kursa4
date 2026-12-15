@@ -469,6 +469,7 @@ def project_criteria_json(request, pk):
 @require_POST
 @ratelimit(key='user', rate='30/m', block=True)
 def vote_project(request, pk):
+    """AJAX-голосование: ratelimit, запрет за свою команду и после итогов."""
     project = get_object_or_404(Project, pk=pk)
     if project.status == 'draft':
         return JsonResponse({'success': False, 'message': 'Нельзя голосовать за черновик.'}, status=400)
@@ -489,6 +490,7 @@ def vote_project(request, pk):
 @login_required
 @require_POST
 def change_status(request, pk):
+    """AJAX-смена статуса организатором с записью в журнал аудита."""
     if not is_organizer(request.user):
         return JsonResponse({'success': False, 'message': 'Нет прав'}, status=403)
     project = get_object_or_404(Project, pk=pk)
@@ -504,6 +506,7 @@ def change_status(request, pk):
 @require_POST
 @ratelimit(key='user', rate='30/m', block=True)
 def add_comment_ajax(request, pk):
+    """AJAX-комментарий: лимит длины, ветки ответов, @упоминания, уведомления."""
     project = get_object_or_404(Project, pk=pk)
     text = request.POST.get('text', '').strip()
     if not text:
@@ -683,6 +686,7 @@ class ContestResultsView(DetailView):
 @login_required
 @require_POST
 def contest_finalize(request, pk):
+    """Подведение итогов: гейт полноты, снапшот, заморозка голосов и оценок."""
     contest = get_object_or_404(Contest, pk=pk)
     if not is_organizer(request.user):
         messages.error(request, 'Подводить итоги может только организатор.')
@@ -823,6 +827,7 @@ class ProfileView(LoginRequiredMixin, TemplateView):
 
 # ------------------------------------------------------- дашборд и роли (админ)
 class DashboardView(LoginRequiredMixin, OrganizerRequiredMixin, TemplateView):
+    """Дашборд организатора: счётчики, диаграммы Chart.js, экспорт/импорт. Фильтр date_from/date_to сужает статистику по дате создания проектов; при активном фильтре кэш обходится."""
     template_name = 'contests/dashboard.html'
 
     def get_context_data(self, **kwargs):
@@ -1007,6 +1012,7 @@ def appeal_resolve(request, pk):
 @login_required
 @require_POST
 def contest_clone(request, pk):
+    """Клонирование конкурса с этапами и критериями (без проектов)."""
     contest = get_object_or_404(Contest, pk=pk)
     if not is_organizer(request.user):
         messages.error(request, 'Нет прав.')
@@ -1035,6 +1041,7 @@ def contest_clone(request, pk):
 @login_required
 @require_POST
 def bulk_action(request, pk):
+    """Массовые действия: статусы или эксперт выбранным проектам."""
     contest = get_object_or_404(Contest, pk=pk)
     if not is_organizer(request.user):
         messages.error(request, 'Нет прав.')
@@ -1109,6 +1116,7 @@ def mentor_task_delete(request, pk):
 # ------------------------------------------------------------------ XLSX экспорт
 @login_required
 def export_xlsx(request):
+    """XLSX-экспорт проектов и оценок (openpyxl)."""
     if not is_organizer(request.user):
         messages.error(request, 'Нет прав')
         return redirect('home')
@@ -1142,6 +1150,7 @@ def export_xlsx(request):
 
 # ------------------------------------------------------------------ healthcheck
 def healthz(request):
+    """Healthcheck для Docker: проверяет соединение с БД."""
     db_ok = True
     try:
         with connection.cursor() as cursor:
@@ -1155,6 +1164,7 @@ def healthz(request):
 
 # ------------------------------------------------------- безопасная отдача медиа
 def serve_media(request, path):
+    """Безопасная отдача медиа: safe_join, attachment для не-растровых, nosniff, CSP."""
     import mimetypes
     from django.utils._os import safe_join
     try:
@@ -1179,6 +1189,7 @@ def serve_media(request, path):
 # ------------------------------------------------------------------ SSE уведомления
 @login_required
 def notifications_stream(request):
+    """SSE-поток: живой счётчик непрочитанных без перезагрузки."""
     def event_stream():
         for _ in range(12):
             unread = Notification.objects.filter(recipient=request.user, is_read=False)

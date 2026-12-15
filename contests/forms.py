@@ -9,6 +9,7 @@ from .roles import ROLE_INFO, SELF_SIGNUP_ROLES, ALL_ROLES, ROLE_MENTOR, ROLE_EX
 
 
 class ContestForm(forms.ModelForm):
+    """Форма конкурса: даты валидируются (окончание не раньше начала)."""
     class Meta:
         model = Contest
         fields = ['name', 'description', 'start_date', 'end_date', 'is_active', 'cover']
@@ -30,6 +31,7 @@ class ContestForm(forms.ModelForm):
 
 
 class StageForm(forms.ModelForm):
+    """Форма этапа конкурса с дедлайном."""
     class Meta:
         model = Stage
         fields = ['name', 'order', 'deadline', 'description']
@@ -42,6 +44,7 @@ class StageForm(forms.ModelForm):
 
 
 class CriterionForm(forms.ModelForm):
+    """Форма критерия: максимальный балл и вес для взвешенной экспертизы."""
     class Meta:
         model = Criterion
         fields = ['name', 'max_score', 'weight']
@@ -61,6 +64,7 @@ class CriterionForm(forms.ModelForm):
 
 
 class ProjectForm(forms.ModelForm):
+    """Форма проекта: теги вводятся строкой через запятую и нормализуются."""
     tags = forms.CharField(label='Теги', required=False,
                            widget=forms.TextInput(attrs={'class': 'form-control',
                                                          'placeholder': 'через запятую: веб, ИИ, экология'}))
@@ -97,12 +101,14 @@ class ProjectForm(forms.ModelForm):
 
 
 class ProjectSubmitForm(forms.ModelForm):
+    """Подтверждение отправки черновика на конкурс."""
     class Meta:
         model = Project
         fields = []
 
 
 class CommentForm(forms.ModelForm):
+    """Комментарий: лимит длины, пустые сообщения отклоняются."""
     class Meta:
         model = Comment
         fields = ['text']
@@ -110,6 +116,7 @@ class CommentForm(forms.ModelForm):
 
 
 class DocumentForm(forms.ModelForm):
+    """Документ проекта: whitelist расширений (защита от исполняемых файлов)."""
     class Meta:
         model = Document
         fields = ['file', 'description']
@@ -120,6 +127,7 @@ class DocumentForm(forms.ModelForm):
 
 
 class EvaluationForm(forms.ModelForm):
+    """Оценка эксперта: балл не выше max_score, запрет после подведения итогов."""
     class Meta:
         model = Evaluation
         fields = ['project', 'criterion', 'score', 'comment']
@@ -171,6 +179,7 @@ class EvaluationForm(forms.ModelForm):
 
 
 class MentorAssignForm(forms.Form):
+    """Назначение наставника (пустое значение снимает наставника)."""
     mentor = forms.ModelChoiceField(
         label='Наставник',
         queryset=User.objects.filter(groups__name=ROLE_MENTOR).order_by('username'),
@@ -180,6 +189,7 @@ class MentorAssignForm(forms.Form):
 
 
 class ExpertAssignForm(forms.Form):
+    """Закрепление эксперта за проектом."""
     expert = forms.ModelChoiceField(
         label='Эксперт', queryset=User.objects.filter(groups__name=ROLE_EXPERT),
         widget=forms.Select(attrs={'class': 'form-select'}),
@@ -197,6 +207,7 @@ class ExpertAssignForm(forms.Form):
 
 
 class TeamInviteForm(forms.Form):
+    """Приглашение соавтора по имени пользователя."""
     username = forms.CharField(label='Логин соавтора', max_length=150,
                                widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'username'}))
 
@@ -219,18 +230,21 @@ class TeamInviteForm(forms.Form):
 
 
 class RoleAssignForm(forms.Form):
+    """Назначение роли пользователю администратором."""
     user_id = forms.IntegerField(widget=forms.HiddenInput)
     role = forms.ChoiceField(choices=[(r, ROLE_INFO[r]['label']) for r in ALL_ROLES],
                              widget=forms.Select(attrs={'class': 'form-select form-select-sm'}))
 
 
 class ImportCSVForm(forms.Form):
+    """Загрузка CSV для массового импорта проектов."""
     csv_file = forms.FileField(label='CSV-файл',
                                widget=forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': '.csv'}),
                                help_text='Колонки: Название; Конкурс; Участник; Описание; Статус (разделитель «;»)')
 
 
 class RegisterForm(forms.ModelForm):
+    """Регистрация с выбором роли (участник/наставник/эксперт)."""
     password1 = forms.CharField(label='Пароль', min_length=8,
                                 widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Минимум 8 символов'}))
     password2 = forms.CharField(label='Повторите пароль',
@@ -282,6 +296,7 @@ class RegisterForm(forms.ModelForm):
 
 
 class AppealForm(forms.ModelForm):
+    """Подача апелляции на оценку своего проекта."""
     class Meta:
         model = Appeal
         fields = ['reason']
@@ -290,6 +305,7 @@ class AppealForm(forms.ModelForm):
 
 
 class AppealResolveForm(forms.Form):
+    """Решение организатора по апелляции: удовлетворить/отклонить с комментарием."""
     status = forms.ChoiceField(label='Решение', choices=[('accepted', 'Удовлетворить'), ('rejected', 'Отклонить')],
                                widget=forms.Select(attrs={'class': 'form-select'}))
     resolution = forms.CharField(label='Комментарий', required=False,
@@ -297,6 +313,7 @@ class AppealResolveForm(forms.Form):
 
 
 class MentorTaskForm(forms.ModelForm):
+    """Задача чек-листа наставника."""
     class Meta:
         model = MentorTask
         fields = ['text']
@@ -304,6 +321,7 @@ class MentorTaskForm(forms.ModelForm):
 
 
 class BulkActionForm(forms.Form):
+    """Массовые действия организатора: статусы или назначение эксперта пачкой."""
     project_ids = forms.MultipleChoiceField(widget=forms.CheckboxSelectMultiple, required=True)
     action = forms.ChoiceField(choices=[('status', 'Сменить статус'), ('expert', 'Назначить эксперта')],
                                widget=forms.Select(attrs={'class': 'form-select'}))

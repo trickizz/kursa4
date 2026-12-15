@@ -10,6 +10,7 @@ from .roles import is_organizer
 
 
 def export_projects_csv(queryset):
+    """Экспорт проектов в CSV (разделитель ';', BOM для Excel)."""
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="projects.csv"'
     response.write('\ufeff')
@@ -26,6 +27,7 @@ def export_projects_csv(queryset):
 
 
 def export_evaluations_csv(queryset):
+    """Экспорт оценок в CSV для отчётности."""
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="evaluations.csv"'
     response.write('\ufeff')

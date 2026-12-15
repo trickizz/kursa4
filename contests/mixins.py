@@ -24,16 +24,19 @@ class RoleRequiredMixin(UserPassesTestMixin):
 
 
 class OrganizerRequiredMixin(RoleRequiredMixin):
+    """Доступ только организаторам (и админам)."""
     required_roles = (ROLE_ORGANIZER,)
     permission_message = 'Доступ только для организаторов и администраторов.'
 
 
 class ExpertRequiredMixin(RoleRequiredMixin):
+    """Доступ только экспертам."""
     required_roles = (ROLE_EXPERT,)
     permission_message = 'Доступ только для экспертов и администраторов.'
 
 
 class ParticipantRequiredMixin(RoleRequiredMixin):
+    """Доступ только участникам."""
     required_roles = (ROLE_PARTICIPANT,)
     permission_message = 'Доступ только для участников и администраторов.'
 
@@ -44,5 +47,6 @@ class MentorRequiredMixin(RoleRequiredMixin):
 
 
 class AdminRequiredMixin(RoleRequiredMixin):
+    """Доступ только администраторам платформы."""
     required_roles = (ROLE_ADMIN,)
     permission_message = 'Доступ только для администраторов.'

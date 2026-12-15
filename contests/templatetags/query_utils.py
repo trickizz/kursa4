@@ -8,6 +8,7 @@ register = template.Library()
 
 @register.filter
 def mentionize(text):
+    """Подсвечивает @упоминания в тексте комментария (безопасный HTML)."""
     escaped = escape(text)
     return mark_safe(re.sub(r'@([A-Za-z0-9_]{3,30})', r'<span class="mention">@\1</span>', escaped))
 

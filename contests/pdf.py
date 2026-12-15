@@ -12,6 +12,7 @@ INDIGO = (99, 102, 241)
 
 
 class ResultsPDF(FPDF):
+    """PDF-протокол: бренд-шапка, колонтитул со страницами (fpdf2, DejaVu)."""
     def header(self):
         self.set_font('Russo', '', 11)
         self.set_text_color(*INDIGO)
@@ -33,6 +34,7 @@ class ResultsPDF(FPDF):
 
 
 def _table(pdf, widths, headers, rows, font_size=9):
+    """Рисует таблицу с зебра-подсветкой строк."""
     pdf.set_font('DejaVu', 'B', font_size)
     pdf.set_fill_color(238, 242, 255)
     pdf.set_text_color(30, 41, 59)
@@ -48,6 +50,7 @@ def _table(pdf, widths, headers, rows, font_size=9):
 
 
 def generate_results_pdf(contest):
+    """Протокол итогов: при подведённых итогах — из снапшота; разбивка по критериям, подписи."""
     pdf = ResultsPDF()
     pdf.add_font('DejaVu', '', str(FONT_DIR / 'DejaVuSans.ttf'))
     pdf.add_font('DejaVu', 'B', str(FONT_DIR / 'DejaVuSans-Bold.ttf'))
