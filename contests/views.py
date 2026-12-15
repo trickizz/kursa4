@@ -726,35 +726,40 @@ def contest_results_pdf(request, pk):
 
 
 class RatingView(TemplateView):
+    """Рейтинг участников: очки = проекты×2 + голоса + ср.балл/10 + достижения×3.
+
+    Агрегация одним запросом (без N+1 и без join-размножения голосов),
+    кэш на 60 секунд с инвалидацией сигналами, пагинация по 10 строк.
+    """
     template_name = 'contests/rating.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        cached = cache.get('rating_rows')
-        if cached is not None:
-            rows_cached = cached
-        proj_rows = (Project.objects
-                     .annotate(pct=Avg(F('evaluations__score') * 100.0 / F('evaluations__criterion__max_score')))
-                     .values('id', 'participant_id', 'pct', 'votes'))
-        agg = {}
-        for row in proj_rows:
-            a = agg.setdefault(row['participant_id'], {'projects': 0, 'votes': 0, 'pcts': []})
-            a['projects'] += 1
-            a['votes'] += row['votes']
-            a['pcts'].append(row['pct'] or 0)
-        ach_counts = {r['user']: r['c'] for r in UserAchievement.objects.values('user').annotate(c=Count('id'))}
-        users = {u.pk: u for u in User.objects.filter(pk__in=agg)}
-        rows = []
-        for uid, a in agg.items():
-            avg_percent = round(sum(a['pcts']) / len(a['pcts']), 1)
-            ach = ach_counts.get(uid, 0)
-            points = a['projects'] * 2 + a['votes'] + round(avg_percent / 10) + ach * 3
-            rows.append({'user': users[uid], 'projects': a['projects'], 'votes': a['votes'],
-                         'avg_percent': avg_percent, 'achievements': ach, 'points': points})
-        rows.sort(key=lambda r: r['points'], reverse=True)
-        cache.set('rating_rows', rows, 60)
-        context['rows'] = rows
-        rows = context.get('rows') or []
+        rows = cache.get('rating_rows')  # кэш рейтинга; сбрасывается в signals.py
+        if rows is None:
+            # один запрос: средний % оценок и голоса по каждому проекту
+            proj_rows = (Project.objects
+                         .annotate(pct=Avg(F('evaluations__score') * 100.0 / F('evaluations__criterion__max_score')))
+                         .values('id', 'participant_id', 'pct', 'votes'))
+            agg = {}
+            for row in proj_rows:
+                a = agg.setdefault(row['participant_id'], {'projects': 0, 'votes': 0, 'pcts': []})
+                a['projects'] += 1
+                a['votes'] += row['votes']
+                a['pcts'].append(row['pct'] or 0)
+            # достижения отдельным запросом — исключаем размножение строк join'ом
+            ach_counts = {r['user']: r['c'] for r in UserAchievement.objects.values('user').annotate(c=Count('id'))}
+            users = {u.pk: u for u in User.objects.filter(pk__in=agg)}
+            rows = []
+            for uid, a in agg.items():
+                avg_percent = round(sum(a['pcts']) / len(a['pcts']), 1)
+                ach = ach_counts.get(uid, 0)
+                points = a['projects'] * 2 + a['votes'] + round(avg_percent / 10) + ach * 3
+                rows.append({'user': users[uid], 'projects': a['projects'], 'votes': a['votes'],
+                             'avg_percent': avg_percent, 'achievements': ach, 'points': points})
+            rows.sort(key=lambda r: r['points'], reverse=True)
+            cache.set('rating_rows', rows, 60)
+        # пагинация рейтинга: по 10 строк на страницу
         paginator = Paginator(rows, 10)
         page = paginator.get_page(self.request.GET.get('page'))
         context['rows'] = page.object_list
@@ -784,8 +789,12 @@ def my_evaluations_view(request):
 
 @login_required
 def my_mentored_view(request):
+    """Подопечные проекты наставника. Пагинация по 9 карточек — данные выводятся постранично."""
     projects = Project.objects.filter(mentor=request.user).select_related('contest', 'participant')
-    return render(request, 'contests/my_mentored.html', {'projects': projects})
+    paginator = Paginator(projects, 9)
+    page = paginator.get_page(request.GET.get('page'))
+    return render(request, 'contests/my_mentored.html',
+                  {'projects': page.object_list, 'page_obj': page, 'is_paginated': page.has_other_pages()})
 
 
 class ProfileView(LoginRequiredMixin, TemplateView):

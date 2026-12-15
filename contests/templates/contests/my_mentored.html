@@ -1,4 +1,5 @@
 {% extends 'contests/base.html' %}
+{% load query_utils %}
 {% block title %}Мои подопечные{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -31,5 +32,12 @@
     <p>Организатор конкурса может закрепить за вами проект на странице проекта.</p>
     <a href="{% url 'project_list' %}" class="btn btn-primary"><i class="bi bi-rocket me-1"></i>Смотреть проекты</a>
 </div></div>
+{% endif %}
+{% if is_paginated %}
+<nav class="mt-4 d-flex justify-content-center"><ul class="pagination">
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?{% modify_query page=page_obj.previous_page_number %}"><i class="bi bi-chevron-left"></i></a></li>{% endif %}
+    {% for num in paginator.page_range %}<li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?{% modify_query page=num %}">{{ num }}</a></li>{% endfor %}
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?{% modify_query page=page_obj.next_page_number %}"><i class="bi bi-chevron-right"></i></a></li>{% endif %}
+</ul></nav>
 {% endif %}
 {% endblock %}
